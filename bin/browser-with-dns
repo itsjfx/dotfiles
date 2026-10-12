@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+set -eu -o pipefail
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+# the cause of my previous frustration: this file tells glibc what order to resolve DNS entries
+# if systemd-resolved is running, it will be prioritised over /etc/resolv.conf
+sed 's/^hosts:.*/hosts: files dns/' /etc/nsswitch.conf > "$tmpdir/nsswitch.conf"
+for dns in "$@"; do
+    echo "nameserver $dns" >>"$tmpdir/resolv.conf"
+done
+mkdir -p "$tmpdir/profile"
+jq -nce '{dns_over_https: {mode: "off"}}' >"$tmpdir/profile/Local State"
+
+bwrap --dev-bind / / \
+    --ro-bind "$tmpdir/resolv.conf" /etc/resolv.conf \
+    --ro-bind "$tmpdir/nsswitch.conf" /etc/nsswitch.conf \
+    chromium --user-data-dir="$tmpdir/profile" --no-first-run

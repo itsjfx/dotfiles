@@ -5,7 +5,9 @@ set -eu -o pipefail
 log() { echo "$*" >&2; }
 
 # this may not work on networks where Google is blocked, such as China
-PROBE=connectivitycheck.gstatic.com/generate_204
+# PROBE=http://connectivitycheck.gstatic.com/generate_204
+PROBE=http://connectivitycheck.grapheneos.network/generate_204
+# see more https://gearjail.neocities.org/capport-provider
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
@@ -32,7 +34,8 @@ dns="$(nmcli -f DHCP4 dev show "$interface" | grep -oP '\bdomain_name_servers = 
 log "Using DNS: $dns"
 echo "nameserver $dns" >"$tmpdir/resolv.conf"
 
-read -r code url < <(wrap curl --silent --show-error -o /dev/null --max-time 10 -w '%{http_code} %{redirect_url}\n' "http://$PROBE")
+# Android captive checks hardcode this UA
+read -r code url < <(wrap curl --silent --show-error -o /dev/null --max-time 10 -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36' -w '%{http_code} %{redirect_url}\n' "$PROBE")
 case "$code" in
     204) log "No captive portal detected; got back 204"; exit ;;
     30?) log "Received code=$code and url=$url" ;;
@@ -44,7 +47,9 @@ dunstify -i internet-services -h string:x-dunst-stack-tag:captive-portal 'Captiv
 
 # thought about using Chromium for compatibility
 # see below for Firefox
-wrap chromium --user-data-dir="$tmpdir/profile" --no-first-run http://neverssl.com
+mkdir -p "$tmpdir/profile"
+jq -nce '{dns_over_https: {mode: "off"}}' >"$tmpdir/profile/Local State"
+wrap chromium --user-data-dir="$tmpdir/profile" --no-first-run "$url" http://neverssl.com
 
 # force no DoH
 # mkdir -p "$tmpdir/profile"
