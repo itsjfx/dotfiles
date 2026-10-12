@@ -12,6 +12,9 @@ user_pref("middlemouse.contentLoadURL", false);
 user_pref("middlemouse.paste", false);
 user_pref("browser.sessionstore.resume_from_crash", false);
 
+// give me back my damn scrollbar
+user_pref("ui.useOverlayScrollbars", 0);
+
 // reduce motion
 user_pref("ui.prefersReducedMotion", 1);
 
