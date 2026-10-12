@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+# basically a lightweight version of https://dnsleaktest.com
+# can do whoami-dns @9.9.9.9 to set a custom DNS resolver
+
+set -eu -o pipefail
+
+curl https://ipinfo.io/"$(dig +short whoami.akamai.net "$@")"
