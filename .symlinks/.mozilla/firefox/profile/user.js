@@ -14,6 +14,8 @@ user_pref("browser.sessionstore.resume_from_crash", false);
 
 // give me back my damn scrollbar
 user_pref("ui.useOverlayScrollbars", 0);
+// thicker bar
+user_pref("widget.non-native-theme.scrollbar.size.override", 16);
 
 // reduce motion
 user_pref("ui.prefersReducedMotion", 1);
