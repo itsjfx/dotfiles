@@ -20,6 +20,9 @@ user_pref("widget.non-native-theme.scrollbar.size.override", 16);
 // reduce motion
 user_pref("ui.prefersReducedMotion", 1);
 
+// old styling
+user_pref("browser.nova.enabled", false);
+
 // make stuff smaller
 user_pref("browser.uidensity", 1);
 

@@ -78,7 +78,10 @@ automatically-unhide-macos-hidden-apps = true
     inner.vertical =   0
     outer.left =       0
     outer.bottom =     0
-    outer.top =        [{ monitor."ZOWIE RL" = 30 }, { monitor."ZOWIE XL" = 30 }, { monitor."DELL .*" = 30 }, { monitor."XG.*" = 30 }, 0]
+    # Reserves room for both bars: the 30px main bar plus the 30px tabsbar below it = 60.
+    # Externals have no menu bar so they need the full 60. The built-in's menu bar is 32 at the
+    # current scaling and AeroSpace already excludes it, so it needs 60-32 = 28.
+    outer.top =        [{ monitor."ZOWIE RL" = 60 }, { monitor."ZOWIE XL" = 60 }, { monitor."DELL .*" = 60 }, { monitor."XG.*" = 60 }, 28]
     outer.right =      0
 
 [mode.main.binding]
