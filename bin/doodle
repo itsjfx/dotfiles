@@ -1,0 +1,234 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["textual", "requests"]
+# ///
+import argparse
+import sys
+from enum import IntEnum
+from functools import lru_cache
+from itertools import groupby
+from typing import NamedTuple
+
+import requests
+from rich.segment import Segment
+from rich.style import Style
+from rich.text import Text
+from textual.app import App, ComposeResult
+from textual.binding import Binding
+from textual.geometry import Region
+from textual.strip import Strip
+from textual.widget import Widget
+from textual.widgets import Footer
+
+BRUSHES = ['#', '*', '.', 'o', '@', ' ']
+
+
+class Colour(IntEnum):
+    '''values are ANSI foreground codes, background is +10'''
+    DEFAULT = 39
+    RED = 31
+    GREEN = 32
+    YELLOW = 33
+    BLUE = 34
+    MAGENTA = 35
+    CYAN = 36
+
+    @property
+    def style(self) -> str:
+        return self.name.lower()
+
+    def shift(self, step: int) -> 'Colour':
+        members = list(Colour)
+        return members[(members.index(self) + step) % len(members)]
+
+
+class Cell(NamedTuple):
+    char: str
+    fg: Colour = Colour.DEFAULT
+    bg: Colour = Colour.DEFAULT
+
+
+EMPTY = Cell(' ')
+
+
+def _ansi_row(cells: list[Cell]) -> str:
+    '''render a row of cells, only emitting escape codes where colour is actually used'''
+    if all(c.fg == c.bg == Colour.DEFAULT for c in cells):
+        return ''.join(c.char for c in cells)
+    runs = (
+        f'\x1b[{fg};{bg + 10}m' + ''.join(c.char for c in run)
+        for (fg, bg), run in groupby(cells, key=lambda c: (c.fg, c.bg))
+    )
+    return ''.join(runs) + '\x1b[0m'
+
+
+# keyed by row contents, so unchanged rows are free to redraw; bounded since every stroke makes new rows
+@lru_cache(maxsize=1024)
+def _row_strip(row: tuple[Cell, ...]) -> Strip:
+    return Strip([
+        Segment(''.join(c.char for c in run), Style(color=fg.style, bgcolor=bg.style))
+        for (fg, bg), run in groupby(row, key=lambda c: (c.fg, c.bg))
+    ])
+
+
+class Canvas(Widget, can_focus=True):
+    DEFAULT_CSS = 'Canvas { height: 1fr; border: round $accent; }'
+    BINDINGS = [
+        *(Binding(str(i), f'brush({i - 1})', 'Block' if b == ' ' else b) for i, b in enumerate(BRUSHES, 1)),
+        Binding('tab', 'colour(1)', 'Colour'),
+        Binding('shift+tab', 'colour(-1)', 'Prev colour', show=False),
+        Binding('h', 'highlight(1)', 'Highlight'),
+        Binding('H', 'highlight(-1)', 'Prev highlight', show=False),
+        Binding('e', 'eraser', 'Eraser'),
+        Binding('c', 'clear', 'Clear'),
+        Binding('ctrl+s', 'done', 'Done'),
+        Binding('escape', 'app.quit', 'Cancel'),
+    ]
+
+    def __init__(self):
+        super().__init__()
+        self.grid: list[list[Cell]] = []
+        self.brush: str | None = BRUSHES[0]  # None is the eraser
+        self.colour = Colour.DEFAULT
+        self.highlight = Colour.DEFAULT
+        self.stroke: Cell | None = None  # what the current mouse drag paints
+
+    def on_mount(self):
+        self.border_title = 'left-drag to draw, right-drag to erase'
+        self._update_status()
+
+    def on_resize(self, event):
+        # content_size excludes the border
+        w, h = self.content_size
+        # grow/shrink the grid but keep whatever is already drawn
+        self.grid = [
+            (row[:w] + [EMPTY] * (w - len(row)))
+            for row in (self.grid + [[]] * h)[:h]
+        ]
+
+    def render_line(self, y: int) -> Strip:
+        # Textual's line API: rendering row by row lets a stroke repaint just its own row
+        if y < len(self.grid):
+            return _row_strip(tuple(self.grid[y]))
+        return Strip.blank(self.content_size.width)
+
+    def _update_status(self):
+        status = Text(' brush ')
+        if self.brush is None:
+            status.append('eraser')
+        else:
+            status.append(f' {self.brush} ', style=f'bold {self.colour.style} on {self.highlight.style}')
+        status.append(' colour ')
+        status.append(f'■ {self.colour.style}', style=self.colour.style)
+        status.append(' highlight ')
+        status.append(f' {self.highlight.style} ', style=f'on {self.highlight.style}')
+        status.append(' ')
+        self.border_subtitle = status
+
+    def _paint(self, event):
+        # offset within the content area, so the border doesn't shift strokes off the cursor
+        x, y = event.get_content_offset_capture(self)
+        if 0 <= y < len(self.grid) and 0 <= x < len(self.grid[y]):
+            self.grid[y][x] = self.stroke
+            self.refresh(Region(0, y, len(self.grid[y]), 1))
+
+    def on_mouse_down(self, event):
+        # left button paints, any other button erases
+        painting = event.button == 1 and self.brush is not None
+        self.stroke = Cell(self.brush, self.colour, self.highlight) if painting else EMPTY
+        self.capture_mouse()
+        self._paint(event)
+
+    def on_mouse_move(self, event):
+        if self.stroke is not None:
+            self._paint(event)
+
+    def on_mouse_up(self, event):
+        self.stroke = None
+        self.release_mouse()
+
+    def action_brush(self, i: int):
+        self.brush = BRUSHES[i]
+        self._update_status()
+
+    def action_eraser(self):
+        self.brush = None
+        self._update_status()
+
+    def action_colour(self, step: int):
+        self.colour = self.colour.shift(step)
+        self._update_status()
+
+    def action_highlight(self, step: int):
+        self.highlight = self.highlight.shift(step)
+        self._update_status()
+
+    def action_clear(self):
+        self.grid = [[EMPTY] * len(row) for row in self.grid]
+        self.refresh()
+
+    def action_done(self):
+        self.app.exit(self.export())
+
+    def export(self) -> str:
+        '''drawing as ANSI text (plain if no colour used), trimmed of surrounding empty cells'''
+        filled = [[x for x, cell in enumerate(row) if cell != EMPTY] for row in self.grid]
+        used = [y for y, xs in enumerate(filled) if xs]
+        if not used:
+            return ''
+        indent = min(filled[y][0] for y in used)
+        return '\n'.join(
+            _ansi_row(self.grid[y][indent:filled[y][-1] + 1] if filled[y] else [])
+            for y in range(used[0], used[-1] + 1)
+        )
+
+
+class DoodleApp(App[str | None]):
+    # Textual's mouse text selection would fight with drawing
+    ALLOW_SELECT = False
+
+    def compose(self) -> ComposeResult:
+        yield Canvas()
+        yield Footer()
+
+
+def draw() -> str | None:
+    '''open the paint UI, return the drawing (or None if cancelled/empty)'''
+    return DoodleApp().run() or None
+
+
+def confirm(drawing: str) -> bool:
+    print(drawing)
+    print('-' * 40)
+    return input('Send this drawing? [y/N] ').strip().lower() in {'y', 'yes'}
+
+
+def send(drawing: str, url: str):
+    requests.post(url, json={'drawing': drawing}, timeout=10).raise_for_status()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Draw something in the terminal and send it')
+    parser.add_argument('--url', help='endpoint to POST the drawing to (omit to just print it)')
+    args = parser.parse_args()
+
+    if not (drawing := draw()):
+        print('Nothing drawn', file=sys.stderr)
+        return 1
+    if not args.url:
+        print(drawing)
+        return 0
+    if not confirm(drawing):
+        print('Cancelled', file=sys.stderr)
+        return 1
+    send(drawing, args.url)
+    print('Sent!')
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
