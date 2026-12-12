@@ -56,4 +56,5 @@ nix profile install \
     nixpkgs#mitmproxy \
     nixpkgs#gradle \
     nixpkgs#javaPackages.compiler.openjdk21 \
+    nixpkgs#libxml2 \
 

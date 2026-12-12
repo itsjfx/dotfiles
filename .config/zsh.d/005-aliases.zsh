@@ -192,3 +192,4 @@ portfor() { port="$1"; shift; lsof -i :"$port" "$@"; }
 alias lowercase="tr '[:upper:]' '[:lower:]'"
 
 alias mktar='tar -cvf'
+alias base64='base64 -w 0'
