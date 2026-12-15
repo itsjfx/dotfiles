@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+llama-server \
+  -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q3_K_XL --alias qwen4 \
+  --no-mmproj \
+  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
+  -ngl 99 --n-cpu-moe 22 \
+  -fa on -c 98304 -ctk q8_0 -ctv q8_0 \
+  -b 2048 -ub 512 \
+  -np 1 --cache-reuse 256 \
+  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --jinja --host 127.0.0.1 --port 8080

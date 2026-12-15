@@ -23,6 +23,8 @@ config fetch origin
 config checkout -f -B master origin/master
 
 bash "$HOME/lib/bootstrap/user.sh"
+bash "$HOME/lib/bootstrap/straps/claude"
+bash "$HOME/lib/bootstrap/straps/opencode"
 EOF
 
 log bootstrap done
