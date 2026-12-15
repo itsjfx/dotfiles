@@ -113,4 +113,16 @@ rustup default &>/dev/null || rustup default stable
 
 # mkdir -p -m 700 "$HOME"/.ssh
 
+if ! command -vp yay &>/dev/null; then
+    (
+        echo 'Doing initial install of yay' >&2
+        cd "$(mktemp -d)"
+        git clone https://aur.archlinux.org/yay.git || true
+        cd yay
+        makepkg -si
+        yay -Y --gendb
+    )
+fi
+
+
 log bootstrap done

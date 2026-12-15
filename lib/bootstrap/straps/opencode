@@ -2,6 +2,6 @@
 
 set -eu -o pipefail
 
-yay -Syy --noconfirm --needed \
+pacman -Syy --noconfirm --needed \
     opencode \
 
