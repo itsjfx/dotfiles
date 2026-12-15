@@ -1,5 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "terminal": {
+    "title": false
+  },
   "provider": {
     "llamacpp": {
       "npm": "@ai-sdk/openai-compatible",
