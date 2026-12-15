@@ -11,5 +11,4 @@ msb run -t --name "$name" --replace \
   --mount-dir "$dir":/work:rw \
   --workdir /work \
   --net-rule "allow@host:tcp:18080" \
-  archlinux:latest -- sh -lc "$(cat "$HOME/lib/bootstrap/arch-headless.sh" "$HOME/lib/bootstrap/msb-bootstrap.sh")" \
-  "$@"
+  archlinux:latest "$@" -- sh -lc "$(cat "$HOME/lib/bootstrap/arch-headless.sh" "$HOME/lib/bootstrap/msb-bootstrap.sh")"
