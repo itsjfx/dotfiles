@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
+
+log() { ( set +x; printf '\e[1;35mINFO\t\e[0;35m%s\e[m\n' "$*" ) >&2; }
+
 set -eu -o pipefail
+
+log boooooooooooooooooooooooooooootstrap
 
 sudo=()
 (( EUID )) && sudo=(sudo)
@@ -8,12 +13,11 @@ get() { "${sudo[@]}" pacman -S --noconfirm --needed "$@"; }
 
 "${sudo[@]}" pacman -Syu --noconfirm
 
-case "$(grep -m1 '^vendor_id' /proc/cpuinfo | cut -d: -f2 | tr -d ' ')" in
-    GenuineIntel) get intel-ucode ;;
-    AuthenticAMD) get amd-ucode ;;
-esac
+# case "$(grep -m1 '^vendor_id' /proc/cpuinfo | cut -d: -f2 | tr -d ' ')" in
+#     GenuineIntel) get intel-ucode ;;
+#     AuthenticAMD) get amd-ucode ;;
+# esac
 
-# base system
 get \
     base-devel \
     ca-certificates \
@@ -29,9 +33,6 @@ get \
     usbutils \
     pciutils \
     earlyoom \
-
-# core cli
-get \
     git \
     git-lfs \
     git-delta \
@@ -68,9 +69,6 @@ get \
     unzip \
     7zip \
     zstd \
-
-# languages & toolchains
-get \
     gcc \
     gdb \
     make \
@@ -92,12 +90,6 @@ get \
     bun \
     fnm \
     mise \
-    jdk21-openjdk \
-    maven \
-    gradle \
-
-# networking
-get \
     bind \
     mtr \
     socat \
@@ -108,9 +100,6 @@ get \
     mitmproxy \
     proxychains-ng \
     wireguard-tools \
-
-# containers, cloud, db clients
-get \
     podman \
     podman-compose \
     podman-docker \
@@ -122,4 +111,6 @@ get \
 
 rustup default &>/dev/null || rustup default stable
 
-mkdir -p -m 700 "$HOME"/.ssh
+# mkdir -p -m 700 "$HOME"/.ssh
+
+log bootstrap done

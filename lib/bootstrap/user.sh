@@ -94,35 +94,38 @@ curl -fL https://raw.githubusercontent.com/magic-wormhole/magic-wormhole/master/
 
 if (( ! is_mac )); then
     # default settings in Dolphin
-    if command -v kwriteconfig6 &>/dev/null; then
-        kwriteconfig6 --file "$HOME"/.config/dolphinrc --group 'General' --key 'RememberOpenedTabs' false
-        kwriteconfig6 --file "$HOME"/.config/dolphinrc --group 'General' --key 'BrowseThroughArchives' true
-    fi
-    if command -v gsettings &>/dev/null; then
-        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-        gsettings set org.gnome.desktop.interface gtk-enable-primary-paste false
-        gsettings set org.gnome.desktop.privacy remember-recent-files false
-    fi
+    (
+        if command -v kwriteconfig6 &>/dev/null; then
+            kwriteconfig6 --file "$HOME"/.config/dolphinrc --group 'General' --key 'RememberOpenedTabs' false
+            kwriteconfig6 --file "$HOME"/.config/dolphinrc --group 'General' --key 'BrowseThroughArchives' true
+        fi
+        if command -v gsettings &>/dev/null; then
+            gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+            gsettings set org.gnome.desktop.interface gtk-enable-primary-paste false
+            gsettings set org.gnome.desktop.privacy remember-recent-files false
+        fi
 
-    ( unset BROWSER; xdg-settings set default-web-browser firefox.desktop || true )
+        ( unset BROWSER; xdg-settings set default-web-browser firefox.desktop || true )
 
-    # mac has no systemd
-    if systemctl --user cat ssh-agent.service &>/dev/null; then
-        systemctl enable --now --user ssh-agent.service xdg-desktop-portal.service plasma-xdg-desktop-portal-kde.service
-    fi
+        # mac has no systemd
+        if systemctl --user cat ssh-agent.service &>/dev/null; then
+            systemctl enable --now --user ssh-agent.service xdg-desktop-portal.service plasma-xdg-desktop-portal-kde.service
+        fi
 
-    if systemctl --user cat batsignal.service &>/dev/null; then
-        systemctl --user enable batsignal.service --now
-    fi
+        if systemctl --user cat batsignal.service &>/dev/null; then
+            systemctl --user enable batsignal.service --now
+        fi
 
-    if systemctl --user cat yubikey-touch-detector.service &>/dev/null; then
-        systemctl --user enable --now yubikey-touch-detector.service
-    fi
+        if systemctl --user cat yubikey-touch-detector.service &>/dev/null; then
+            systemctl --user enable --now yubikey-touch-detector.service
+        fi
+    ) || true
 fi
 
 # symlinks
 
 mkdir -p media/Pictures media/Music repos
+mkdir -p -m 700 "$HOME"/.ssh
 
 # rekot
 
