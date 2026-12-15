@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+set -eu -o pipefail
+
+yay -Syy --noconfirm --needed \
+    opencode \
+
