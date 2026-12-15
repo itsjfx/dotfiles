@@ -50,7 +50,8 @@ zstyle ':completion::*:cd:*' fzf-completion-keybindings "${keys[@]}" /:accept:'r
 # https://github.com/ohmyzsh/ohmyzsh/blob/master/themes/robbyrussell.zsh-theme
 # but no git_prompt_info
 PROMPT="%(?:%{$fg_bold[green]%}➜ :%{$fg_bold[red]%}➜ )"
-if [[ -n "$SSH_CONNECTION" ]]; then
+# microsandbox
+if [[ -n "$SSH_CONNECTION" ]] || [[ -d /.msb ]]; then
     PROMPT+=" %{$fg[green]%}%n@${SSH_ALIAS:-%m}"
 fi
 PROMPT+=' %{$fg[cyan]%}%c %{$reset_color%}'
