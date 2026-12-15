@@ -9,6 +9,6 @@ msb run -t --name "$name" --replace \
   --cpus 8 --memory 12G --root-disk 20G \
   --mount-dir "$dir":/work:rw \
   --workdir /work \
+  --net-rule "allow@host:tcp:18080" \
   archlinux:latest -- sh -lc "$(cat "$HOME/lib/bootstrap/arch-headless.sh" "$HOME/lib/bootstrap/msb-bootstrap.sh")" \
-  -p 8080:18080 \
   "$@"

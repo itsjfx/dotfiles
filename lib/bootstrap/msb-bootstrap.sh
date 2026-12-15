@@ -21,16 +21,16 @@ config config status.showUntrackedFiles no
 config fetch origin
 config checkout -f -B master origin/master
 
-if ! command -vp yay &>/dev/null; then
-    (
-        echo 'Doing initial install of yay' >&2
-        cd "$(mktemp -d)"
-        git clone https://aur.archlinux.org/yay.git || true
-        cd yay
-        makepkg -si
-        yay -Y --gendb
-    )
-fi
+# if ! command -vp yay &>/dev/null; then
+#     (
+#         echo 'Doing initial install of yay' >&2
+#         cd "$(mktemp -d)"
+#         git clone https://aur.archlinux.org/yay.git || true
+#         cd yay
+#         makepkg -si
+#         yay -Y --gendb
+#     )
+# fi
 
 bash "$HOME/lib/bootstrap/user.sh"
 bash "$HOME/lib/bootstrap/straps/claude"

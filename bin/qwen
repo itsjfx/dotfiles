@@ -10,4 +10,4 @@ llama-server \
   -np 1 --cache-reuse 256 \
   --spec-type draft-mtp --spec-draft-n-max 2 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --jinja --host 127.0.0.1 --port 8080
+  --jinja --host 127.0.0.1 --port 18080
