@@ -13,7 +13,6 @@ chmod 440 /etc/sudoers.d/99-jfx
 visudo -c
 
 sudo -iu jfx bash <<'EOF'
-set -e
 git init --bare ~/.dotfiles
 config() { /usr/bin/git --git-dir="$HOME/.dotfiles/" --work-tree="$HOME" "$@"; }
 
