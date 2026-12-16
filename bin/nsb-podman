@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# run a podman container with only its network going through nsb
+# usage: nsb-podman-run [NSB_ARGS...] -- [PODMAN_RUN_ARGS...]
+
+# working, fedora needs DNS over TCP for some reason, alpine/musl is OK without
+# nsb-podman --set='nsb_spec=allow: ~d "(^|\.)github\.com$"' -- --rm -it --runtime=krun --dns-option=use-vc fedora bash -l
+set -eu -o pipefail
+
+nsb_args=()
+while (( $# )); do
+    arg="$1"
+    shift
+    [[ "$arg" == -- ]] && break
+    nsb_args+=("$arg")
+done
+
+# podman options that can let the container out of the sandbox
+prev=
+for arg in "$@"; do
+    case "$arg" in
+        --pid=host|--privileged|--network|--network=*|--net|--net=*)
+            echo "nsb-podman-run: warning: $arg can let the container escape nsb" >&2
+            ;;
+        host)
+            [[ "$prev" == --pid ]] && echo "nsb-podman-run: warning: --pid host can let the container escape nsb" >&2
+            ;;
+    esac
+    prev="$arg"
+done
+
+tmpdir="$(mktemp -d)"
+conf="$tmpdir/containers.conf"
+ca="$tmpdir/ca-certificates.crt"
+sandbox_pid=
+cleanup() {
+    [[ -n "$sandbox_pid" ]] && kill "$sandbox_pid" 2>/dev/null
+    wait 2>/dev/null
+    rm -rf -- "$tmpdir"
+}
+trap 'code="$?"; cleanup; exit "$code"' EXIT
+
+# start nsb inside podman's user namespace, otherwise podman is not allowed to join its network namespace
+exec {fd}< <(exec podman unshare nsb "${nsb_args[@]}" -- sh -c 'echo "$$"; exec sleep infinity')
+if ! read -r -u "$fd" sandbox_pid; then
+    echo 'nsb failed to start' >&2
+    exit 1
+fi
+
+# containers in their own user namespace (e.g. keep-id) cannot set network sysctls in nsb's namespace
+printf '[containers]\ndefault_sysctls = []\n' >"$conf"
+# trust the mitmproxy ca, like nsb does
+cat /etc/ssl/certs/ca-certificates.crt ~/.mitmproxy/mitmproxy-ca-cert.pem >"$ca"
+chmod 644 "$ca"
+
+CONTAINERS_CONF_OVERRIDE="$conf" podman run \
+    --network "ns:/proc/$sandbox_pid/ns/net" \
+    -v "$ca:/etc/ssl/certs/ca-certificates.crt:ro" \
+    "$@"
